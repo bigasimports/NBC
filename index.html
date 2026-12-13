@@ -83,7 +83,7 @@ function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 function selectService(name){selectedService=services.find(x=>x.name===name);selectedDate=today();selectedTime=null;selectedBarber=null;dateOffset=0;$("selectedService").innerHTML='<span class="muted">Serviço selecionado</span><div class="service-head"><b>'+safe(selectedService.name)+'</b><strong class="price">'+brl(selectedService.price)+'</strong></div><small>'+safe(selectedService.duration)+' · '+safe(selectedService.description)+'</small>';$("bookingFlow").classList.remove("hide");$("barberChoices").classList.add("hide");$("customerForm").classList.add("hide");renderDates();renderSlots();$("bookingFlow").scrollIntoView({behavior:"smooth",block:"start"})}
 function dateLabel(d){return d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","").toUpperCase()}
 function renderDates(){let base=new Date();base.setHours(12,0,0,0);base.setDate(base.getDate()+dateOffset);let items=[];for(let i=0;i<10;i++){let d=new Date(base);d.setDate(base.getDate()+i);items.push(d)}$("monthLabel").textContent=items[0].toLocaleDateString("pt-BR",{month:"long",year:"numeric"});$("dateStrip").innerHTML=items.map(d=>{let key=dateKey(d),closed=d.getDay()===0;return '<button type="button" class="date-chip '+(key===selectedDate?'active':'')+'" '+(closed?'disabled':'')+' onclick="chooseDate(\''+key+'\')"><span>'+dateLabel(d)+'</span><strong>'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'</strong>'+(closed?'<span>Fechado</span>':'')+'</button>'}).join("")}
-function chooseDate(key){selectedDate=key;selectedTime=null;selectedBarber=null;$("barberChoices").classList.add("hide");$("customerForm").classList.add("hide");renderDates();renderSlots()}
+function chooseDate(key){selectedDate=key;selectedTime=null;selectedBarber=null;$("barberChoices").classList.add("hide");$("customerForm").classList.add("hide");renderDates();if(nbcUser)nbcLoadData();renderSlots()}
 $("prevDates").onclick=()=>{dateOffset=Math.max(0,dateOffset-10);renderDates()};
 $("nextDates").onclick=()=>{dateOffset+=10;renderDates()};
 function minutesAt(t){let [h,m]=t.split(":").map(Number);return h*60+m}
@@ -126,6 +126,10 @@ function nbcSetRoleUI(){
 }
 async function nbcLoadData(){
  if(!nbcUser)return;
+ const dayStart=new Date(selectedDate+"T00:00:00-03:00").toISOString();
+ const dayEnd=new Date(selectedDate+"T23:59:59-03:00").toISOString();
+ const {data:busy,error:busyError}=await nbcDb.rpc("get_busy_slots",{p_from:dayStart,p_to:dayEnd});
+ if(!busyError)nbcBusySlots=busy||[];
  let q=nbcDb.from("appointments").select("*,barbers(name),services(name),profiles!appointments_customer_id_fkey(full_name,phone)");
  if(nbcProfile.role==="customer")q=q.eq("customer_id",nbcUser.id);
  if(nbcProfile.role==="barber"){
@@ -134,7 +138,7 @@ async function nbcLoadData(){
  }
  const {data:rows,error}=await q.order("starts_at",{ascending:true});
  if(error){console.error(error);alert("Não foi possível carregar os agendamentos: "+error.message);return}
- const {data:payments}=await nbcDb.from("payments").select("*");
+ const {data:payments}=nbcProfile.role==="admin"?await nbcDb.from("payments").select("*"):{data:[]};
  nbcPayments=payments||[];
  data=(rows||[]).map(r=>{
    const dt=nbcClock(r.starts_at),p=nbcPayments.find(x=>x.appointment_id===r.id);
