@@ -11,6 +11,19 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">NBC</div><div><strong>NAVALHAS BARBER CLUB</strong><br><small>ESTILO · PRECISÃO · ATITUDE</small></div></div><nav class="nav"><button class="btn active" data-tab="cliente">Agendar</button><button class="btn" data-tab="admin">Administração</button><button class="btn" data-tab="barbeiro">Barbeiro</button></nav></header>
 <div class="hero"><div><span class="gold">BEM-VINDO AO NBC</span><h1>Seu próximo corte<br>começa aqui.</h1><span class="muted">Escolha o serviço, o profissional e o melhor horário.</span></div><span class="gold">PRÉVIA DO SISTEMA</span></div>
+<section class="panel" id="authPanel" style="margin:18px 0">
+<h2 id="authTitle">Entrar ou criar conta</h2>
+<p class="muted" id="authHint">Crie sua conta para reservar horários e acompanhar seus agendamentos.</p>
+<form id="authForm">
+<div class="field" id="authNameWrap"><label for="authName">Nome completo</label><input id="authName" autocomplete="name" placeholder="Seu nome"></div>
+<div class="field" id="authPhoneWrap"><label for="authPhone">WhatsApp</label><input id="authPhone" autocomplete="tel" placeholder="(38) 99999-9999"></div>
+<div class="field"><label for="authEmail">E-mail</label><input id="authEmail" type="email" required autocomplete="email" placeholder="seu@email.com"></div>
+<div class="field"><label for="authPassword">Senha</label><input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></div>
+<div class="actions"><button class="btn primary" type="submit" id="authSubmit">Criar conta</button><button class="btn" type="button" id="authToggle">Já tenho conta</button></div>
+</form>
+<div id="accountState" class="muted" style="display:none"></div>
+<button class="btn" id="logoutBtn" type="button" style="display:none;margin-top:10px">Sair da conta</button>
+</section>
 <section id="cliente" class="section active">
 <div class="panel"><h2>Escolha seu serviço</h2><div id="services" class="services"></div></div>
 <div id="bookingFlow" class="panel booking-flow hide" style="margin-top:14px">
@@ -21,7 +34,7 @@
 <div id="slotGroups" class="slot-groups"></div>
 <div id="barberChoices" class="barber-choices hide"><div class="step-title"><span class="gold">ETAPA 2</span><h2>Escolha o barbeiro</h2><p class="muted" id="chosenSlotLabel"></p></div><div id="barberList" class="barber-list"></div></div>
 <form id="customerForm" class="customer-form hide"><div class="step-title"><span class="gold">ETAPA 3</span><h2>Seus dados</h2><p class="muted" id="chosenBarberLabel"></p></div><div class="field"><label for="name">Nome completo</label><input id="name" required placeholder="Seu nome"></div><div class="field"><label for="phone">WhatsApp</label><input id="phone" required inputmode="tel" placeholder="(38) 99999-9999"></div><button class="btn primary full" type="submit">Confirmar solicitação e abrir WhatsApp</button></form>
-<div class="notice">O sistema verifica a duração do serviço e a agenda individual dos três barbeiros antes de liberar a escolha. A solicitação será registrada nesta versão de demonstração neste aparelho.</div>
+<div class="notice">O sistema verifica a duração do serviço e a agenda individual dos três barbeiros antes de liberar a escolha. O agendamento será salvo na conta NBC e ficará disponível para a equipe autorizada.</div>
 </div>
 <div class="panel" style="margin-top:14px"><h2>Meus agendamentos (neste aparelho)</h2><div id="mine" class="list"></div></div>
 </section>
@@ -29,6 +42,7 @@
 <section id="barbeiro" class="section"><div class="hero"><div><span class="gold">ÁREA PROFISSIONAL</span><h1>Agenda da equipe</h1></div></div><div class="panel"><p class="muted">Visualização demonstrativa dos atendimentos da equipe NBC.</p><div id="barberAgenda" class="list"></div></div></section>
 <div class="footer">NBC · NAVALHAS BARBER CLUB · PROTÓTIPO INICIAL</div></main>
 <div id="modal" class="modal hide"><div><h2 id="modalTitle">Concluir atendimento</h2><p id="modalDesc" class="muted"></p><div id="modalBody"></div><div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="cancel">Voltar</button><button class="btn primary" id="confirm">Confirmar</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const categories=[
 { name:"Cabelo", services:[
@@ -88,4 +102,126 @@ $("confirm").onclick=()=>{if(!action)return;let b=data.find(x=>x.id===action.id)
 $("customerForm").onsubmit=e=>{e.preventDefault();if(!selectedService||!selectedTime||!selectedBarber)return;if(!barberAvailable(selectedBarber,selectedDate,selectedTime,selectedService.minutes)){alert("Esse horário acabou de ficar indisponível. Escolha outro.");chooseTime(selectedTime);return}let b={id:Date.now(),name:$("name").value.trim(),phone:$("phone").value.trim(),service:selectedService.name,category:selectedService.category,duration:selectedService.duration,durationMinutes:selectedService.minutes,description:selectedService.description,price:selectedService.price,barber:selectedBarber,date:selectedDate,time:selectedTime,status:"pending"};data.push(b);persist();let h=new Date().getHours(),g=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite",msg=g+"! Solicitei um agendamento no NBC.\nNome: "+b.name+"\nCategoria: "+b.category+"\nServiço: "+b.service+"\nDuração: "+b.duration+"\nValor: "+brl(b.price)+"\nBarbeiro: "+b.barber+"\nData: "+b.date+"\nHorário: "+b.time+"\nAguardo confirmação.";window.open("https://wa.me/55"+b.phone.replace(/\D/g,"").replace(/^55/,"")+"?text="+encodeURIComponent(msg),"_blank");e.target.reset();alert("Solicitação registrada! O WhatsApp será aberto para enviar a mensagem.");$("bookingFlow").classList.add("hide");selectedTime=null;selectedBarber=null;renderSlots()};
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));render()});
 renderDates();renderSlots();render();
+
+/* NBC Supabase integration */
+const NBC_SUPABASE_URL="https://usghjgjupceyuipsnsui.supabase.co";
+const NBC_SUPABASE_KEY="sb_publishable_R5lPBpCEyii-0rg0ekf_Tw_Cni4l0xb";
+const nbcDb=window.supabase.createClient(NBC_SUPABASE_URL,NBC_SUPABASE_KEY);
+let nbcUser=null,nbcProfile=null,nbcMode="signup",nbcServices=[],nbcBarbers=[],nbcPayments=[];
+const nbcStatus=s=>s==="completed"?"done":s==="no_show"?"missed":s==="cancelled"?"cancelled":"pending";
+const nbcDateTime=(date,time)=>new Date(date+"T"+time+":00-03:00").toISOString();
+function nbcClock(iso){const d=new Date(iso);return {date:dateKey(new Date(d.getTime()-d.getTimezoneOffset()*60000)),time:d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"})}}
+function nbcSetRoleUI(){
+ const isAdmin=nbcProfile?.role==="admin",isBarber=nbcProfile?.role==="barber";
+ document.querySelector('[data-tab="admin"]').style.display=isAdmin?"inline-flex":"none";
+ document.querySelector('[data-tab="barbeiro"]').style.display=(isAdmin||isBarber)?"inline-flex":"none";
+ $("authForm").style.display=nbcUser?"none":"block";
+ $("accountState").style.display=nbcUser?"block":"none";
+ $("logoutBtn").style.display=nbcUser?"inline-block":"none";
+ $("authTitle").textContent=nbcUser?"Sua conta NBC":"Entrar ou criar conta";
+ $("authHint").textContent=nbcUser?"Conectado como "+(nbcProfile?.full_name||nbcUser.email)+" · Perfil: "+(nbcProfile?.role||"cliente"):"Clientes podem criar conta. O acesso administrativo é liberado para NBC@gmail.com.";
+ $("accountState").textContent=nbcUser?(nbcProfile?.full_name||nbcUser.email)+" · "+nbcProfile?.role:"";
+ $("authNameWrap").style.display=nbcMode==="signup"?"block":"none";
+ $("authPhoneWrap").style.display=nbcMode==="signup"?"block":"none";
+}
+async function nbcLoadData(){
+ if(!nbcUser)return;
+ let q=nbcDb.from("appointments").select("*,barbers(name),services(name),profiles!appointments_customer_id_fkey(full_name,phone)");
+ if(nbcProfile.role==="customer")q=q.eq("customer_id",nbcUser.id);
+ if(nbcProfile.role==="barber"){
+   const {data:barber}=await nbcDb.from("barbers").select("id").eq("profile_id",nbcUser.id).maybeSingle();
+   q=barber?q.eq("barber_id",barber.id):q.eq("id","00000000-0000-0000-0000-000000000000");
+ }
+ const {data:rows,error}=await q.order("starts_at",{ascending:true});
+ if(error){console.error(error);alert("Não foi possível carregar os agendamentos: "+error.message);return}
+ const {data:payments}=await nbcDb.from("payments").select("*");
+ nbcPayments=payments||[];
+ data=(rows||[]).map(r=>{
+   const dt=nbcClock(r.starts_at),p=nbcPayments.find(x=>x.appointment_id===r.id);
+   return {id:r.id,customerId:r.customer_id,name:r.profiles?.full_name||"Cliente",phone:r.profiles?.phone||"",service:r.service_name_snapshot,category:"",duration:(r.duration_minutes_snapshot>=60?(r.duration_minutes_snapshot/60)+"h":r.duration_minutes_snapshot+"min"),durationMinutes:r.duration_minutes_snapshot,price:r.price_cents_snapshot/100,barber:r.barbers?.name||"",date:dt.date,time:dt.time,status:nbcStatus(r.status),paid:p?.amount_cents/100||0,payment:p?.method||"",serviceId:r.service_id,barberId:r.barber_id};
+ });
+ render();renderSlots();
+}
+async function nbcLoadCatalog(){
+ const [{data:sv,error:se},{data:br,error:be}]=await Promise.all([
+  nbcDb.from("services").select("id,name,description,duration_minutes,price_cents,category_id,service_categories(name)").eq("active",true).order("sort_order"),
+  nbcDb.from("barbers").select("id,name").eq("active",true).order("name")
+ ]);
+ if(se||be){console.error(se||be);return}
+ nbcServices=sv||[];nbcBarbers=br||[];
+ team.splice(0,team.length,...nbcBarbers.map(x=>x.name));
+ categories.forEach(c=>c.services.forEach(s=>{
+  const row=nbcServices.find(x=>x.name===s[0]);
+  if(row)s.push(row.id);
+ }));
+}
+async function nbcSession(){
+ const {data:{session}}=await nbcDb.auth.getSession();
+ nbcUser=session?.user||null;
+ if(nbcUser){
+  const {data:profile,error}=await nbcDb.from("profiles").select("*").eq("id",nbcUser.id).single();
+  if(error){console.error(error);return}
+  nbcProfile=profile;
+  await nbcLoadCatalog();await nbcLoadData();
+ }else{nbcProfile=null;data=[];await nbcLoadCatalog();render();renderSlots()}
+ nbcSetRoleUI();
+}
+$("authToggle").onclick=()=>{nbcMode=nbcMode==="signup"?"login":"signup";$("authSubmit").textContent=nbcMode==="signup"?"Criar conta":"Entrar";$("authToggle").textContent=nbcMode==="signup"?"Já tenho conta":"Criar conta";nbcSetRoleUI()};
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
+ let result;
+ if(nbcMode==="signup")result=await nbcDb.auth.signUp({email,password,options:{data:{full_name:$("authName").value.trim(),phone:$("authPhone").value.trim()}}});
+ else result=await nbcDb.auth.signInWithPassword({email,password});
+ if(result.error){alert(result.error.message);return}
+ if(nbcMode==="signup"&&!result.data.session){alert("Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre no NBC.");return}
+ await nbcSession();alert("Acesso realizado com sucesso.");
+};
+$("logoutBtn").onclick=async()=>{await nbcDb.auth.signOut();nbcUser=null;nbcProfile=null;data=[];nbcSetRoleUI();render()};
+nbcDb.auth.onAuthStateChange(()=>setTimeout(nbcSession,0));
+const nbcOriginalSelectService=selectService;
+selectService=function(name){if(!nbcUser){alert("Entre ou crie sua conta antes de agendar.");$("authPanel").scrollIntoView({behavior:"smooth"});return}nbcOriginalSelectService(name)};
+const nbcOriginalSubmit=$("customerForm").onsubmit;
+$("customerForm").onsubmit=async e=>{
+ e.preventDefault();if(!nbcUser||!selectedService||!selectedTime||!selectedBarber)return;
+ const service=nbcServices.find(x=>x.name===selectedService.name),barber=nbcBarbers.find(x=>x.name===selectedBarber);
+ if(!service||!barber){alert("Serviço ou barbeiro não encontrado no banco.");return}
+ const start=nbcDateTime(selectedDate,selectedTime),end=new Date(new Date(start).getTime()+selectedService.minutes*60000).toISOString();
+ const payload={customer_id:nbcUser.id,barber_id:barber.id,service_id:service.id,starts_at:start,ends_at:end,status:"pending",service_name_snapshot:service.name,duration_minutes_snapshot:selectedService.minutes,price_cents_snapshot:service.price_cents};
+ const {error}=await nbcDb.from("appointments").insert(payload);
+ if(error){alert(error.code==="23P01"?"Esse barbeiro acabou de receber outro agendamento nesse horário. Escolha outro profissional ou horário.":error.message);await nbcLoadData();return}
+ const b={name:nbcProfile.full_name,phone:nbcProfile.phone,service:selectedService.name,category:selectedService.category,duration:selectedService.duration,price:selectedService.price,barber:selectedBarber,date:selectedDate,time:selectedTime};
+ await nbcLoadData();
+ const h=new Date().getHours(),g=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite",msg=g+"! Solicitei um agendamento no NBC.\nNome: "+b.name+"\nServiço: "+b.service+"\nDuração: "+b.duration+"\nValor: "+brl(b.price)+"\nBarbeiro: "+b.barber+"\nData: "+b.date+"\nHorário: "+b.time+"\nAguardo confirmação.";
+ window.open("https://wa.me/55"+String(b.phone||"").replace(/\D/g,"").replace(/^55/,"")+"?text="+encodeURIComponent(msg),"_blank");
+ e.target.reset();alert("Agendamento salvo no banco NBC! O WhatsApp será aberto para enviar a mensagem.");$("bookingFlow").classList.add("hide");selectedTime=null;selectedBarber=null;renderSlots();
+};
+function nbcFinish(id,kind){
+ const b=data.find(x=>x.id===id);if(!b)return;action={id,kind};
+ $("modalTitle").textContent=kind==="done"?"Concluir atendimento":"Registrar não comparecimento";
+ $("modalDesc").textContent=kind==="done"?"Confirme o valor recebido e a forma de pagamento.":"O agendamento será marcado como não comparecimento.";
+ $("modalBody").innerHTML=kind==="done"?'<div class="field"><label>Valor recebido (R$)</label><input id="paid" type="number" min="0" step=".01" value="'+b.price+'"></div><div class="field"><label>Forma de pagamento</label><select id="method"><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="debit">Débito</option><option value="credit">Crédito</option></select></div>':"";
+ $("modal").classList.remove("hide");
+}
+finish=id=>nbcFinish(id,"done");miss=id=>nbcFinish(id,"missed");
+$("confirm").onclick=async()=>{
+ if(!action)return;const b=data.find(x=>x.id===action.id);if(!b)return;
+ const status=action.kind==="done"?"completed":"no_show";
+ const {error}=await nbcDb.from("appointments").update({status}).eq("id",b.id);
+ if(error){alert(error.message);return}
+ if(action.kind==="done"){
+  const amount=Math.round(Number($("paid").value)*100),method=$("method").value;
+  if(!Number.isFinite(amount)||amount<0){alert("Informe um valor válido.");return}
+  const {error:pe}=await nbcDb.from("payments").upsert({appointment_id:b.id,amount_cents:amount,method,recorded_by:nbcUser.id},{onConflict:"appointment_id"});
+  if(pe){alert("Atendimento concluído, mas houve erro ao salvar o pagamento: "+pe.message);return}
+ }
+ $("modal").classList.add("hide");action=null;await nbcLoadData();
+};
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
+ if(btn.dataset.tab==="admin"&&nbcProfile?.role!=="admin"){alert("Acesso exclusivo da administração.");return}
+ if(btn.dataset.tab==="barbeiro"&&!["admin","barber"].includes(nbcProfile?.role)){alert("Acesso exclusivo da equipe.");return}
+ document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+ document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));render();
+});
+nbcSession();
+
 </script></body></html>
